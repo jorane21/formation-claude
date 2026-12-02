@@ -1,0 +1,437 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>Un agent LinkedIn sans SaaS, administré</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#F5F6FC; --surface:#FFFFFF; --ink:#0B1560; --text:#20275A; --muted:#565D88; --line:#D5D8EC; --zone:#ECEEF9;
+  --violet:#5A3FC0; --violet-soft:#ECE8FB; --lime:#DFFF4F; --on-lime:#0B1560;
+  --band:#0B1560; --band-fg:#F5F6FC; --band-muted:#BFC5EC;
+  --good:#17733F; --good-soft:#DFF3E7; --bad:#B42B24; --bad-soft:#FBE3E1; --warn:#935600; --warn-soft:#FBEBD0;
+  --display:"Archivo","Arial Narrow",Arial,sans-serif;
+  --body:"Atkinson Hyperlegible","Segoe UI",Roboto,Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0C1136; --surface:#151B4A; --ink:#F2F3FF; --text:#DDE0F5; --muted:#A5AAD1; --line:#2F3670; --zone:#121844;
+  --violet:#B7A9FF; --violet-soft:#262A63;
+  --band:#141A52; --band-fg:#F5F6FC; --band-muted:#BFC5EC;
+  --good:#63D79E; --good-soft:#123A33; --bad:#FF9A92; --bad-soft:#42202B; --warn:#F0B765; --warn-soft:#3B2E17;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0C1136; --surface:#151B4A; --ink:#F2F3FF; --text:#DDE0F5; --muted:#A5AAD1; --line:#2F3670; --zone:#121844;
+  --violet:#B7A9FF; --violet-soft:#262A63;
+  --band:#141A52; --band-fg:#F5F6FC; --band-muted:#BFC5EC;
+  --good:#63D79E; --good-soft:#123A33; --bad:#FF9A92; --bad-soft:#42202B; --warn:#F0B765; --warn-soft:#3B2E17;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font:400 1.0625rem/1.55 var(--body);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1160px;margin-inline:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);color:var(--ink);text-wrap:balance;margin:0;font-stretch:112%}
+h2{font-size:clamp(1.75rem,3.4vw,2.6rem);line-height:1.08;font-weight:800;letter-spacing:-.01em}
+h3{font-size:1.25rem;line-height:1.2;font-weight:700}
+p{margin:0}
+a{color:inherit}
+code{font-family:var(--mono);font-size:.86em}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+.hero :focus-visible,.close :focus-visible{outline-color:var(--lime)}
+
+.hero{background:var(--band);color:var(--band-fg)}
+.hero .wrap{display:grid;gap:18px;padding-block:44px 34px}
+.eyebrow{font:500 .8rem/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.hero .eyebrow{color:var(--lime)}
+.hero h1{color:var(--band-fg);font-size:clamp(2.1rem,4.9vw,3.4rem);line-height:1.04;font-weight:800;letter-spacing:-.015em;max-width:24ch}
+.hero h1 mark{background:var(--lime);color:var(--on-lime);padding:0 .14em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.hero .lead{max-width:64ch;font-size:1.15rem;color:var(--band-fg)}
+.hero nav{display:flex;flex-wrap:wrap;gap:8px 10px;border-top:1px solid color-mix(in srgb,var(--band-fg) 24%,transparent);padding-top:18px}
+.hero nav a{color:var(--band-fg);text-decoration:none;font-weight:700;padding:6px 12px;border:1.5px solid var(--band-muted);border-radius:4px}
+.hero nav a:hover{background:var(--lime);border-color:var(--lime);color:var(--on-lime)}
+.facts{font:400 .8rem/1.5 var(--mono);color:var(--band-muted)}
+
+section{padding-block:clamp(44px,6vw,72px)}
+section + section{border-top:1px solid var(--line)}
+.head{max-width:72ch;display:grid;gap:10px;margin-bottom:28px}
+.head .eyebrow{color:var(--violet)}
+.head p:last-child{font-size:1.125rem}
+
+.flow{display:grid;grid-template-columns:minmax(0,1fr) 84px minmax(0,1fr) 96px minmax(0,1fr) 96px minmax(0,1fr)}
+.zone{grid-row:1;grid-column:var(--a)/var(--b);background:var(--zone);border:1.5px dashed var(--muted);border-radius:6px;position:relative;z-index:0}
+.zone span{position:absolute;top:8px;left:12px;right:8px;font:500 .74rem/1.2 var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.node{grid-row:1;position:relative;z-index:1;margin:36px 10px 10px;background:var(--surface);border:2px solid var(--line);border-radius:4px;padding:12px;min-width:0;transition:border-color .2s}
+.node[data-i="0"]{grid-column:1}.node[data-i="1"]{grid-column:3}.node[data-i="2"]{grid-column:5}.node[data-i="3"]{grid-column:7}
+.node small{display:block;font:500 .72rem/1.25 var(--mono);text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.node b{display:block;font:800 1.14rem/1.15 var(--display);color:var(--ink);margin:4px 0 6px;font-stretch:108%}
+.node p{font-size:.92rem;line-height:1.38}
+.node.on{border-color:var(--violet);box-shadow:0 0 0 2px var(--violet)}
+.link{grid-row:1;z-index:1;align-self:center;display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:0;padding-top:26px}
+.link[data-i="0"]{grid-column:2}.link[data-i="1"]{grid-column:4}.link[data-i="2"]{grid-column:6}
+.link .lbl{font:500 .76rem/1.2 var(--mono);text-align:center;color:var(--muted);order:-1;overflow-wrap:anywhere;padding-inline:2px}
+.wire{height:3px;background:var(--line);position:relative}
+.dot{position:absolute;width:12px;height:12px;border-radius:50%;background:var(--lime);border:2px solid var(--ink);top:-5px;left:0;display:none}
+.head-a,.head-z{position:absolute;width:0;height:0;display:none;border-top:7px solid transparent;border-bottom:7px solid transparent;top:-5.5px}
+.head-a{right:-1px;border-left:10px solid var(--violet)}
+.head-z{left:-1px;border-right:10px solid var(--violet)}
+.link.active .lbl{color:var(--ink);font-weight:500}
+.link.active .wire{background:var(--violet)}
+.link.active .dot{display:block}
+.link.fwd .head-a{display:block}
+.link.fwd .dot{animation:runX 1.3s linear infinite}
+@keyframes runX{from{left:0}to{left:calc(100% - 12px)}}
+
+.player{display:grid;gap:14px;margin-top:18px;background:var(--surface);border:1.5px solid var(--line);border-radius:4px;padding:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.chips button{background:transparent;border:1.5px solid var(--line);border-radius:4px;padding:5px 10px;font-size:.92rem;color:var(--muted);display:flex;gap:6px;align-items:baseline}
+.chips button i{font:500 .8rem var(--mono);font-style:normal}
+.chips button[aria-current="step"]{background:var(--lime);border-color:var(--lime);color:var(--on-lime);font-weight:700}
+.stepbody{display:grid;gap:6px;min-height:118px;align-content:start}
+.stepbody h3{font-size:1.4rem}
+.stepbody p{max-width:72ch}
+.msg{justify-self:start;max-width:100%;overflow-wrap:anywhere;font:400 .86rem/1.4 var(--mono);background:var(--violet-soft);color:var(--ink);padding:5px 9px;border-radius:3px;margin-top:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px}
+.btn{background:transparent;border:1.5px solid var(--ink);color:var(--ink);padding:7px 14px;border-radius:4px;font-weight:700}
+.btn.main{background:var(--ink);color:var(--bg)}
+.btn:disabled{opacity:.4;cursor:default}
+
+.subhead{margin-top:44px;margin-bottom:12px}
+.tablebox{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:1rem}
+th,td{text-align:left;vertical-align:top;padding:11px 12px 11px 0;border-bottom:1px solid var(--line)}
+thead th{font:500 .76rem/1.2 var(--mono);text-transform:uppercase;letter-spacing:.04em;color:var(--muted);border-bottom:2px solid var(--ink)}
+tbody th{font:800 1.02rem/1.2 var(--display);color:var(--ink);min-width:150px}
+
+.callout{margin-top:26px;background:var(--violet-soft);padding:16px 18px;border-radius:4px;max-width:86ch}
+.callout b{color:var(--ink)}
+.warn{margin-top:26px;background:var(--bad-soft);padding:16px 18px;border-radius:4px;max-width:86ch}
+.warn b{color:var(--ink)}
+
+.console{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr) minmax(0,.9fr);gap:18px;margin-top:10px;align-items:start}
+.panel{background:var(--surface);border:1.5px solid var(--line);border-radius:4px;padding:16px;display:grid;gap:12px;align-content:start}
+.panel h3{font-size:1.05rem}
+.panel .tag{font:500 .76rem/1.25 var(--mono);text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.scopes{display:grid;gap:10px}
+.scope{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.scope b{font:700 .95rem var(--body);color:var(--ink)}
+.scope span{font-size:.82rem;color:var(--muted);grid-column:1}
+.sw{position:relative;width:40px;height:22px;flex:none}
+.sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.sw .track{position:absolute;inset:0;background:var(--line);border-radius:99px;transition:background .15s}
+.sw .knob{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.3);transition:left .15s}
+.sw input:checked + .track{background:var(--violet)}
+.sw input:checked + .track + .knob{left:20px}
+
+.qcard{background:var(--bg);border:1.5px solid var(--line);border-radius:4px;padding:12px 14px;display:grid;gap:8px}
+.qcard .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.qcard .top b{font:800 1rem var(--display);color:var(--ink)}
+.badge{font:500 .72rem var(--mono);text-transform:uppercase;letter-spacing:.04em;padding:3px 8px;border-radius:99px;white-space:nowrap}
+.badge.lecture{background:var(--good-soft);color:var(--good)}
+.badge.ecriture{background:var(--warn-soft);color:var(--warn)}
+.qcard p{font-size:.94rem;color:var(--text)}
+.qcard .content{font:400 .88rem/1.4 var(--mono);background:var(--violet-soft);color:var(--ink);padding:7px 10px;border-radius:3px}
+.qcard .row{display:flex;gap:8px;flex-wrap:wrap}
+.qcard .row button{border:1.5px solid var(--ink);border-radius:4px;padding:6px 12px;font-weight:700;font-size:.9rem}
+.qcard .row button.go{background:var(--ink);color:var(--bg)}
+.qcard .row button.reject{color:var(--bad);border-color:var(--bad)}
+.qcard.locked{opacity:.45}
+.qcard.locked .row button{pointer-events:none}
+.empty{font-size:.92rem;color:var(--muted);font-style:italic}
+
+.log{display:grid;gap:8px;max-height:420px;overflow-y:auto}
+.logrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line);align-items:start}
+.logrow .badge2{font:500 .72rem var(--mono);padding:3px 8px;border-radius:99px;white-space:nowrap}
+.logrow .ok{background:var(--good-soft);color:var(--good)}
+.logrow .ko{background:var(--bad-soft);color:var(--bad)}
+.logrow small{display:block;color:var(--muted);font:500 .74rem var(--mono)}
+.note{font-size:.9rem;color:var(--muted);margin-top:14px}
+
+.close{background:var(--band);color:var(--band-fg);border-top:0!important}
+.close h2{color:var(--band-fg)}
+.close .eyebrow{color:var(--lime)}
+.close ul{list-style:none;margin:22px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}
+.close li{border-top:3px solid var(--lime);padding-top:10px}
+.sources{padding-block:36px 44px;font-size:.92rem;color:var(--muted)}
+.sources h2{font-size:1.1rem;font-stretch:100%}
+.sources ul{columns:2;column-gap:32px;margin:10px 0 0;padding:0;list-style:none}
+.sources li{break-inside:avoid;padding:3px 0}
+.sources p{margin-top:12px}
+
+@media (max-width:980px){
+  .console{grid-template-columns:minmax(0,1fr)}
+  .close ul{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:820px){
+  .flow{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(7,auto)}
+  .zone{grid-column:1;grid-row:var(--a)/var(--b)}
+  .node{grid-column:1!important;margin:34px 10px 10px}
+  .node[data-i="0"]{grid-row:1}.node[data-i="1"]{grid-row:3}.node[data-i="2"]{grid-row:5}.node[data-i="3"]{grid-row:7}
+  .link{grid-column:1!important;flex-direction:row;align-items:center;justify-content:center;gap:12px;padding:4px 0;min-height:52px;align-self:stretch}
+  .link[data-i="0"]{grid-row:2}.link[data-i="1"]{grid-row:4}.link[data-i="2"]{grid-row:6}
+  .link .lbl{order:2;text-align:left;width:46%}
+  .wire{width:3px;height:44px;flex:none}
+  .dot{left:-5px;top:0;animation-name:runY!important}
+  .head-a{left:-5.5px;right:auto;top:auto;border:7px solid transparent;bottom:-1px;border-top:10px solid var(--violet);border-bottom:0}
+  @keyframes runY{from{top:0}to{top:calc(100% - 12px)}}
+  table,thead,tbody,tr,th,td{display:block}
+  thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  tbody tr{padding:10px 0;border-bottom:1px solid var(--line)}
+  tbody th,td{border:0;padding:2px 0}
+  td::before{content:attr(data-l) " : ";font-weight:700;color:var(--ink)}
+  .sources ul{columns:1}
+}
+@media (max-width:440px){
+  .close ul{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){
+  .link .dot{animation:none!important;left:calc(50% - 6px)}
+}
+</style>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Construire un agent · suite de « MCP ou CLI ? »</p>
+    <h1>Un agent LinkedIn <mark>sans SaaS</mark>, où c'est vous qui administrez chaque action</h1>
+    <p class="lead">Comment récupérer la donnée brute d'un profil LinkedIn par l'API officielle, publier en votre nom par une commande, et garder la main depuis une interface — sans passer par Buffer ni Metricool.</p>
+    <nav aria-label="Sommaire">
+      <a href="#donnee-brute">La donnée brute</a>
+      <a href="#ce-qui-reste-ferme">Ce qui reste fermé</a>
+      <a href="#interface">L'interface d'administration</a>
+      <a href="#limites">Les réflexes</a>
+    </nav>
+    <p class="facts">Suite de la fiche « MCP ou CLI ? » · faits sur l'API LinkedIn vérifiés par recherche web le jour de la rédaction, voir les sources en bas de page.</p>
+  </div>
+</header>
+
+<main>
+<section id="donnee-brute"><div class="wrap">
+  <div class="head">
+    <p class="eyebrow">La donnée brute</p>
+    <h2>Deux portes s'ouvrent tout de suite, une troisième demande un dossier</h2>
+    <p>LinkedIn ne vous donne jamais un accès libre à tout le réseau. Il vend des « produits » précis, chacun avec ses propres droits (scopes). Suivez le parcours pour voir ce qu'on obtient à chaque étape.</p>
+  </div>
+  <div class="flow" id="flow"></div>
+  <div class="player">
+    <ol class="chips" id="chips"></ol>
+    <div class="stepbody" id="stepbody" aria-live="polite"></div>
+    <div class="ctrl">
+      <button type="button" class="btn" id="prev">Étape précédente</button>
+      <button type="button" class="btn main" id="next">Étape suivante</button>
+      <button type="button" class="btn" id="play">Lancer le trajet</button>
+    </div>
+  </div>
+
+  <h3 class="subhead">Ce qui s'active tout de suite, ce qui demande un dossier</h3>
+  <div class="tablebox"><table>
+    <thead><tr><th scope="col">Produit LinkedIn</th><th scope="col">Donne accès à</th><th scope="col">Validation</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Sign In with LinkedIn (OpenID Connect)</th><td data-l="Donne accès à">Votre profil de base et votre e-mail, en lecture</td><td data-l="Validation">Activation immédiate dans le Developer Portal</td></tr>
+      <tr><th scope="row">Share on LinkedIn (scope <code>w_member_social</code>)</th><td data-l="Donne accès à">Publier, commenter, aimer en votre nom</td><td data-l="Validation">Activation immédiate dans le Developer Portal</td></tr>
+      <tr><th scope="row">Community Management API</th><td data-l="Donne accès à">Administrer une page d'entreprise, statistiques</td><td data-l="Validation">Dossier de candidature, accès par palier (Development puis Standard), quota strict en développement</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout"><p><b>À vérifier avant d'écrire du code :</b> LinkedIn versionne son API par un en-tête <code>LinkedIn-Version</code> et fait évoluer ses noms d'endpoints. Les appels montrés dans le trajet ci-dessus sont illustratifs — reconfirmez l'URL et le format exacts sur le Developer Portal au moment de l'implémentation.</p></div>
+</div></section>
+
+<section id="ce-qui-reste-ferme"><div class="wrap">
+  <div class="head">
+    <p class="eyebrow">Ce qui reste fermé</p>
+    <h2>Aucun produit API ne donne accès au reste du réseau</h2>
+    <p>Même avec tous les accès approuvés, LinkedIn ne vend aucun produit pour lire le fil d'actualité personnel, consulter les posts d'un autre membre, lister des contacts ou analyser des concurrents.</p>
+  </div>
+  <div class="warn"><p><b>Un outil qui prétend le faire scrape ou automatise le navigateur</b> — des pratiques explicitement interdites par les conditions d'utilisation de LinkedIn (logiciels et extensions tiers d'automatisation). Le risque réel est la suspension ou la fermeture du compte, pas seulement un blocage technique. Détail par réseau (LinkedIn, Instagram, Facebook) dans la fiche <a href="animation-mcp-cli.html">« MCP ou CLI ? »</a>.</p></div>
+</div></section>
+
+<section id="interface"><div class="wrap">
+  <div class="head">
+    <p class="eyebrow">L'interface d'administration</p>
+    <h2>L'agent propose, l'interface sépare ce qui attend votre accord</h2>
+    <p>Ce que fait réellement l'agent : il lit ce que ses droits autorisent, prépare des actions, et les dépose dans une file. C'est l'interface — pas le prompt — qui décide ce qui part seul et ce qui attend votre validation. Essayez : retirez un droit, exécutez une lecture, approuvez ou rejetez une écriture.</p>
+  </div>
+  <div class="console">
+    <div class="panel">
+      <h3>Droits accordés à l'agent</h3>
+      <p class="tag">Réglage</p>
+      <div class="scopes" id="scopes"></div>
+      <p class="note">Retirer un droit retire aussi, immédiatement, les actions en attente de ce type.</p>
+    </div>
+    <div class="panel">
+      <h3>File d'actions proposées</h3>
+      <p class="tag">À traiter</p>
+      <div id="queue" class="scopes"></div>
+    </div>
+    <div class="panel">
+      <h3>Journal</h3>
+      <p class="tag">Historique, horodaté</p>
+      <div id="log" class="log"></div>
+    </div>
+  </div>
+  <p class="note">Maquette pédagogique : données fictives, aucun appel réel à l'API LinkedIn. Elle illustre le principe, pas une interface livrée clé en main.</p>
+</div></section>
+
+<section id="limites"><div class="wrap">
+  <div class="head">
+    <p class="eyebrow">À retenir</p>
+    <h2>Cinq réflexes pour administrer un agent connecté à un réseau social</h2>
+  </div>
+</div></section>
+
+<section class="close"><div class="wrap">
+  <ul>
+    <li>Séparer dans l'interface la lecture seule, autonome, de ce qui publie ou supprime, à valider systématiquement.</li>
+    <li>Montrer le contenu exact avant de l'approuver, jamais un simple intitulé.</li>
+    <li>Garder un journal daté de chaque action exécutée ou rejetée.</li>
+    <li>Pouvoir retirer un droit à tout moment, sans toucher au code de l'agent.</li>
+    <li>Ne confier un scope d'écriture qu'après avoir testé le parcours complet sur un compte de test.</li>
+  </ul>
+</div></section>
+</main>
+
+<footer class="sources"><div class="wrap">
+  <h2>Sources et réserves</h2>
+  <ul>
+    <li><a href="animation-mcp-cli.html">MCP ou CLI ? (fiche précédente)</a></li>
+    <li><a href="120-connecteurs-mcp.md">Leçon 3.4 — connecteurs, CLI, MCP</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/linkedin/shared/authentication/getting-access">LinkedIn — Getting access to APIs</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/linkedin/marketing/increasing-access">LinkedIn — Increasing access</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/sign-in-with-linkedin-v2">LinkedIn — Sign In using OpenID Connect</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/linkedin/marketing/community-management-app-review">LinkedIn — Community Management, dossier d'accès</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/linkedin/marketing/community-management/community-management-api-migration-guide">LinkedIn — Community Management API, migration</a></li>
+    <li><a href="https://www.linkedin.com/help/linkedin/answer/90586">LinkedIn — Automated activity on LinkedIn</a></li>
+    <li><a href="https://www.linkedin.com/help/linkedin/answer/a1341387">LinkedIn — Prohibited software and extensions</a></li>
+  </ul>
+  <p><b>Réserves :</b> les faits sur l'API LinkedIn viennent d'une recherche web faite le jour de la rédaction (documentation Microsoft Learn et centre d'aide LinkedIn), pas d'une implémentation testée par la formation. Un rapport d'utilisateur non confirmé par LinkedIn indique qu'une même application ne pourrait pas cumuler « Community Management API » et « Sign In with LinkedIn (OpenID Connect) » : à vérifier dans le Developer Portal avant de concevoir une vraie application. Les exemples d'appels API sont illustratifs, pas des extraits de documentation copiés.</p>
+</div></footer>
+
+<script>
+(function(){
+  function fr(s){return s.replace(/ ([:;?!»])/g,' $1').replace(/« /g,'« ')}
+  function nbsp(root){
+    var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;
+    while(n=w.nextNode()){
+      var p=n.parentNode.nodeName;
+      if(p==='SCRIPT'||p==='STYLE'||p==='CODE')continue;
+      var t=fr(n.nodeValue); if(t!==n.nodeValue)n.nodeValue=t;
+    }
+  }
+  function $(id){return document.getElementById(id)}
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+
+  /* ---------- Section 1 : trajet de la donnée brute ---------- */
+  var F={
+    n:[['Vous','Compte développeur','Créé sur linkedin.com/developers, rattaché à une page LinkedIn que vous administrez.'],
+       ['Application','Appli déclarée','Les produits activés décident de ce qu\'elle peut faire.'],
+       ['Jeton','Access token OAuth','Obtenu après votre accord, limité aux scopes accordés.'],
+       ['API','api.linkedin.com','Chaque appel passe par ce jeton.']],
+    k:['création + produits','autorisation OAuth','appel autorisé'],
+    z:[[1,2,'Vous'],[3,4,'Votre application'],[5,6,'Après votre consentement'],[7,8,'LinkedIn']],
+    p:[
+     {s:'Créer l\'app',t:'Vous créez une application sur le Developer Portal',d:'Elle doit être rattachée à une page LinkedIn que vous administrez — obligatoire même pour un usage purement personnel.',on:[0,1],l:[[0,'fwd']]},
+     {s:'Activer 2 produits',t:'Vous activez deux produits en libre-service',d:'« Sign In with LinkedIn using OpenID Connect » (lire votre profil de base) et « Share on LinkedIn » (scope w_member_social : publier, commenter, aimer en votre nom). Aucun dossier à déposer pour ces deux-là.',on:[1],c:'Produits : Sign In with LinkedIn (OIDC) + Share on LinkedIn'},
+     {s:'Autoriser',t:'Vous donnez votre accord (OAuth, flux à 3 acteurs)',d:'Vous êtes redirigé vers LinkedIn, vous acceptez les scopes demandés, LinkedIn renvoie un code que l\'application échange contre un jeton d\'accès.',on:[1,2],l:[[1,'fwd']],c:'scope=openid profile email w_member_social'},
+     {s:'Lire la donnée brute',t:'Le jeton ouvre l\'accès à votre profil, en JSON',d:'Un appel à l\'API renvoie la donnée brute de votre profil de base — exactement ce que renvoie LinkedIn, sans tableau de bord d\'un tiers entre vous et elle.',on:[2,3],l:[[2,'fwd']],c:'{"sub":"…","name":"…","email":"…","picture":"https://…"} (exemple illustratif)'},
+     {s:'Publier',t:'Le même jeton sert à publier en votre nom',d:'Un appel en écriture crée un post ou un commentaire. L\'orchestration — quoi publier, quand — reste du côté de votre agent, pas de LinkedIn.',on:[2,3],l:[[2,'fwd']],c:'POST /rest/posts {"author":"urn:li:person:…","commentary":"…"} (exemple illustratif)'}
+    ]
+  };
+  var step=0,timer=null;
+  function renderFlow(){
+    var h='';
+    F.z.forEach(function(z){h+='<div class="zone" style="--a:'+z[0]+';--b:'+z[1]+'"><span>'+esc(z[2])+'</span></div>'});
+    F.n.forEach(function(n,i){h+='<div class="node" data-i="'+i+'"><small>'+esc(n[0])+'</small><b>'+esc(n[1])+'</b><p>'+esc(n[2])+'</p></div>'});
+    F.k.forEach(function(k,i){h+='<div class="link" data-i="'+i+'"><span class="lbl">'+esc(k)+'</span><div class="wire"><i class="head-z"></i><i class="head-a"></i><i class="dot"></i></div></div>'});
+    $('flow').innerHTML=h;
+    $('chips').innerHTML=F.p.map(function(p,i){return '<li><button type="button" data-s="'+i+'"><i>'+(i+1)+'</i>'+esc(p.s)+'</button></li>'}).join('');
+    $('chips').querySelectorAll('button').forEach(function(b){b.onclick=function(){stop();show(+b.dataset.s)}});
+    nbsp($('flow'));
+    show(step);
+  }
+  function show(i){
+    var p=F.p[i];step=i;
+    $('flow').querySelectorAll('.node').forEach(function(n){n.classList.toggle('on',(p.on||[]).indexOf(+n.dataset.i)>-1)});
+    $('flow').querySelectorAll('.link').forEach(function(n){n.className='link'});
+    (p.l||[]).forEach(function(l){$('flow').querySelector('.link[data-i="'+l[0]+'"]').classList.add('active',l[1])});
+    $('chips').querySelectorAll('button').forEach(function(b,j){if(j===i)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')});
+    $('stepbody').innerHTML='<h3>'+(i+1)+'. '+esc(p.t)+'</h3><p>'+esc(p.d)+'</p>'+(p.c?'<code class="msg">'+esc(p.c)+'</code>':'');
+    nbsp($('stepbody'));
+    $('prev').disabled=i===0;
+    $('next').disabled=i===F.p.length-1;
+  }
+  function stop(){if(timer){clearInterval(timer);timer=null;$('play').textContent='Lancer le trajet'}}
+  $('prev').onclick=function(){stop();if(step>0)show(step-1)};
+  $('next').onclick=function(){stop();if(step<F.p.length-1)show(step+1)};
+  $('play').onclick=function(){
+    if(timer){stop();return}
+    if(step===F.p.length-1)show(0);
+    $('play').textContent='Mettre en pause';
+    timer=setInterval(function(){
+      if(step<F.p.length-1)show(step+1);
+      if(step===F.p.length-1)stop();
+    },3400);
+  };
+
+  /* ---------- Section 3 : interface d'administration ---------- */
+  var SCOPES=[
+   {id:'lire_profil',n:'Lire le profil',d:'Donnée de base : nom, photo, e-mail.',on:true},
+   {id:'lire_stats',n:'Lire les statistiques',d:'Impressions, réactions, clics d\'un post déjà publié.',on:true},
+   {id:'publier',n:'Publier un post',d:'Scope w_member_social, en écriture.',on:true},
+   {id:'commenter',n:'Répondre à un commentaire',d:'Scope w_member_social, en écriture.',on:true}
+  ];
+  var QUEUE=[
+   {id:1,type:'lecture',scope:'lire_profil',title:'Relire le profil de base',detail:'Confirmer qu\'il s\'agit bien du bon compte avant de publier.',content:'{"name":"…","email":"…"}'},
+   {id:2,type:'lecture',scope:'lire_stats',title:'Lire les statistiques du dernier post',detail:'Impressions, réactions, clics — appel en lecture seule.',content:'GET /rest/posts/{id}?fields=impressions,reactions,clicks'},
+   {id:3,type:'ecriture',scope:'publier',title:'Publier un post',detail:'Brouillon préparé par l\'agent, à relire avant envoi.',content:'« Trois leçons retenues de notre atelier Claude Code cette semaine. »'},
+   {id:4,type:'ecriture',scope:'commenter',title:'Répondre à un commentaire',detail:'Commentaire reçu : « Vous avez un lien vers la présentation ? »',content:'Réponse proposée : « Oui, je vous l\'envoie en message privé. »'}
+  ];
+  var LOG=[];
+  function scopeOn(id){return SCOPES.find(function(s){return s.id===id}).on}
+  function renderScopes(){
+    $('scopes').innerHTML=SCOPES.map(function(s){
+      return '<div class="scope"><b>'+esc(s.n)+'</b><label class="sw"><input type="checkbox" data-id="'+s.id+'" '+(s.on?'checked':'')+'><span class="track"></span><span class="knob"></span></label><span>'+esc(s.d)+'</span></div>';
+    }).join('');
+    $('scopes').querySelectorAll('input').forEach(function(i){i.onchange=function(){
+      SCOPES.find(function(s){return s.id===i.dataset.id}).on=i.checked;
+      if(!i.checked){
+        var removed=QUEUE.filter(function(q){return q.scope===i.dataset.id});
+        removed.forEach(function(q){LOG.unshift({t:'Retiré (droit révoqué)',ok:false,title:q.title})});
+        QUEUE=QUEUE.filter(function(q){return q.scope!==i.dataset.id});
+      }
+      renderAll();
+    }});
+    nbsp($('scopes'));
+  }
+  function renderQueue(){
+    if(!QUEUE.length){$('queue').innerHTML='<p class="empty">Aucune action en attente.</p>';return}
+    $('queue').innerHTML=QUEUE.map(function(q){
+      var locked=!scopeOn(q.scope);
+      var btns=q.type==='lecture'
+        ? '<button type="button" class="go" data-a="exec" data-id="'+q.id+'">Exécuter</button>'
+        : '<button type="button" class="go" data-a="approve" data-id="'+q.id+'">Approuver</button><button type="button" class="reject" data-a="reject" data-id="'+q.id+'">Rejeter</button>';
+      return '<div class="qcard'+(locked?' locked':'')+'"><div class="top"><b>'+esc(q.title)+'</b><span class="badge '+q.type+'">'+(q.type==='lecture'?'Lecture seule':'Écriture')+'</span></div><p>'+esc(q.detail)+'</p><div class="content">'+esc(q.content)+'</div><div class="row">'+btns+'</div>'+(locked?'<p class="empty">Droit retiré : action bloquée.</p>':'')+'</div>';
+    }).join('');
+    $('queue').querySelectorAll('button').forEach(function(b){b.onclick=function(){
+      var id=+b.dataset.id,q=QUEUE.find(function(x){return x.id===id});
+      if(!q||!scopeOn(q.scope))return;
+      if(b.dataset.a==='exec'){LOG.unshift({t:'Exécuté',ok:true,title:q.title})}
+      if(b.dataset.a==='approve'){LOG.unshift({t:'Approuvé et publié',ok:true,title:q.title})}
+      if(b.dataset.a==='reject'){LOG.unshift({t:'Rejeté',ok:false,title:q.title})}
+      QUEUE=QUEUE.filter(function(x){return x.id!==id});
+      renderAll();
+    }});
+    nbsp($('queue'));
+  }
+  function renderLog(){
+    if(!LOG.length){$('log').innerHTML='<p class="empty">Rien encore — traitez une action.</p>';return}
+    $('log').innerHTML=LOG.map(function(l,i){
+      return '<div class="logrow"><span class="badge2 '+(l.ok?'ok':'ko')+'">'+esc(l.t)+'</span><div><small>Entrée n°'+(LOG.length-i)+'</small>'+esc(l.title)+'</div></div>';
+    }).join('');
+    nbsp($('log'));
+  }
+  function renderAll(){renderScopes();renderQueue();renderLog()}
+
+  renderFlow();renderAll();
+  nbsp(document.querySelector('header'));nbsp(document.querySelector('main'));nbsp(document.querySelector('footer'));
+})();
+</script>
+</body></html>
+<a href="index.html" style="position:fixed;left:12px;bottom:12px;z-index:9999;font:600 14px system-ui,sans-serif;background:#0f2a7a;color:#fff;padding:8px 14px;border-radius:999px;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25)">← Menu</a>
